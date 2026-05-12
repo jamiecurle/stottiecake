@@ -2,6 +2,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { STEPS, SYSTEM_PROMPT } from "../steps";
 
 export interface StepEnv {
+  ANTHROPIC_API_KEY?: string;
   CF_AIG_TOKEN?: string;
   CF_ACCOUNT_ID?: string;
   CF_AI_GATEWAY?: string;
@@ -25,6 +26,7 @@ export async function handleStep(request: Request, env: StepEnv): Promise<Respon
   }
 
   const missing = [
+    !env.ANTHROPIC_API_KEY && "ANTHROPIC_API_KEY",
     !env.CF_AIG_TOKEN && "CF_AIG_TOKEN",
     !env.CF_ACCOUNT_ID && "CF_ACCOUNT_ID",
     !env.CF_AI_GATEWAY && "CF_AI_GATEWAY",
@@ -34,7 +36,7 @@ export async function handleStep(request: Request, env: StepEnv): Promise<Respon
   }
 
   const client = new Anthropic({
-    apiKey: "byok",
+    apiKey: env.ANTHROPIC_API_KEY,
     baseURL: `https://gateway.ai.cloudflare.com/v1/${env.CF_ACCOUNT_ID}/${env.CF_AI_GATEWAY}/anthropic`,
     defaultHeaders: {
       "cf-aig-authorization": `Bearer ${env.CF_AIG_TOKEN}`,
