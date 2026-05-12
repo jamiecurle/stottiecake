@@ -2,7 +2,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { STEPS, SYSTEM_PROMPT } from "../steps";
 
 export interface StepEnv {
-  ANTHROPIC_API_KEY?: string;
+  CF_AIG_TOKEN?: string;
   CF_ACCOUNT_ID?: string;
   CF_AI_GATEWAY?: string;
 }
@@ -24,21 +24,21 @@ export async function handleStep(request: Request, env: StepEnv): Promise<Respon
     return jsonError(400, `Unknown stepKey: ${stepKey}`);
   }
 
-  if (!env.ANTHROPIC_API_KEY) {
-    return jsonError(
-      503,
-      "ANTHROPIC_API_KEY is not configured. Set it as a Worker secret (production) or in .dev.vars (local).",
-    );
+  const missing = [
+    !env.CF_AIG_TOKEN && "CF_AIG_TOKEN",
+    !env.CF_ACCOUNT_ID && "CF_ACCOUNT_ID",
+    !env.CF_AI_GATEWAY && "CF_AI_GATEWAY",
+  ].filter(Boolean);
+  if (missing.length > 0) {
+    return jsonError(503, `Missing config: ${missing.join(", ")}`);
   }
 
-  const baseURL =
-    env.CF_ACCOUNT_ID && env.CF_AI_GATEWAY
-      ? `https://gateway.ai.cloudflare.com/v1/${env.CF_ACCOUNT_ID}/${env.CF_AI_GATEWAY}/anthropic`
-      : undefined;
-
   const client = new Anthropic({
-    apiKey: env.ANTHROPIC_API_KEY,
-    ...(baseURL ? { baseURL } : {}),
+    apiKey: "byok",
+    baseURL: `https://gateway.ai.cloudflare.com/v1/${env.CF_ACCOUNT_ID}/${env.CF_AI_GATEWAY}/anthropic`,
+    defaultHeaders: {
+      "cf-aig-authorization": `Bearer ${env.CF_AIG_TOKEN}`,
+    },
   });
 
   const step = STEPS[stepKey];
