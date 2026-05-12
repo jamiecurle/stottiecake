@@ -85,12 +85,7 @@ function computeNutrition() {
   }
 
   const bakedWeight = rawWeight * BAKE_YIELD;
-  const per100g = {};
-  for (const key of Object.keys(perStottie)) {
-    per100g[key] = (perStottie[key] / bakedWeight) * 100;
-  }
-
-  return { perStottie, per100g, bakedWeight };
+  return { perStottie, bakedWeight };
 }
 
 function fmtGrams(value, opts = {}) {
@@ -112,7 +107,7 @@ function fmtRiPct(value, riKey) {
 
 function renderNutritionPanel() {
   const size = SIZES.find((s) => s.key === state.size);
-  const { perStottie, per100g, bakedWeight } = computeNutrition();
+  const { perStottie, bakedWeight } = computeNutrition();
   const perWeightLabel = Math.round(bakedWeight);
 
   const rows = [
@@ -128,17 +123,15 @@ function renderNutritionPanel() {
 
   const body = rows
     .map((row) => {
-      const a = per100g[row.key];
-      const b = perStottie[row.key];
-      const cellA = row.energy ? fmtEnergy(a) : fmtGrams(a);
-      const cellB = row.energy ? fmtEnergy(b) : fmtGrams(b);
+      const v = perStottie[row.key];
+      const cell = row.energy ? fmtEnergy(v) : fmtGrams(v);
       const ri = row.energy
-        ? fmtRiPct(b, "kcal")
+        ? fmtRiPct(v, "kcal")
         : row.noRi
         ? ""
-        : fmtRiPct(b, row.key);
+        : fmtRiPct(v, row.key);
       const cls = row.indent ? ' class="nutrition__indent"' : "";
-      return `<tr${cls}><th scope="row">${row.label}</th><td>${cellA}</td><td>${cellB}</td><td>${ri}</td></tr>`;
+      return `<tr${cls}><th scope="row">${row.label}</th><td>${cell}</td><td>${ri}</td></tr>`;
     })
     .join("");
 
@@ -152,7 +145,6 @@ function renderNutritionPanel() {
       <thead>
         <tr>
           <th>Typical values</th>
-          <th>100g contains</th>
           <th>${stottieLabel}</th>
           <th>% RI*</th>
         </tr>
