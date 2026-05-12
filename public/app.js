@@ -101,8 +101,7 @@ function fmtGrams(value, opts = {}) {
 }
 
 function fmtEnergy(kcal) {
-  const kj = Math.round(kcal * 4.184);
-  return `${kj}kJ<br><span class="nutrition__kcal">${Math.round(kcal)}kcal</span>`;
+  return `${Math.round(kcal)}kcal`;
 }
 
 function fmtRiPct(value, riKey) {
@@ -160,7 +159,7 @@ function renderNutritionPanel() {
       </thead>
       <tbody>${body}</tbody>
     </table>
-    <p class="nutrition__footnote">Batch: ${state.count} stottie${plural}. RI* = Reference Intake of an average adult (8400 kJ / 2000 kcal).</p>
+    <p class="nutrition__footnote">Batch: ${state.count} stottie${plural}. RI* = Reference Intake of an average adult (2000 kcal).</p>
   `;
 }
 
