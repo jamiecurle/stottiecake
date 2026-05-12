@@ -20,22 +20,26 @@
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
-  <main class="wizard" aria-live="polite">
-    <header class="wizard__header">
-      <h1>Stottie Cake</h1>
-      <p class="wizard__progress" id="progress">Step 1 of 8</p>
-    </header>
+  <div class="layout">
+    <main class="wizard" aria-live="polite">
+      <header class="wizard__header">
+        <h1>Stottie Cake</h1>
+        <p class="wizard__progress" id="progress">Step 1 of 8</p>
+      </header>
 
-    <section class="wizard__card" id="card">
-      <h2 class="wizard__step-title" id="step-title">Loading&hellip;</h2>
-      <div class="wizard__step-body" id="step-body"></div>
-    </section>
+      <section class="wizard__card" id="card">
+        <h2 class="wizard__step-title" id="step-title">Loading&hellip;</h2>
+        <div class="wizard__step-body" id="step-body"></div>
+      </section>
 
-    <nav class="wizard__nav">
-      <button type="button" class="btn btn--ghost" id="back" disabled>Back</button>
-      <button type="button" class="btn btn--primary" id="next">Begin</button>
-    </nav>
-  </main>
+      <nav class="wizard__nav">
+        <button type="button" class="btn btn--ghost" id="back" disabled>Back</button>
+        <button type="button" class="btn btn--primary" id="next">Begin</button>
+      </nav>
+    </main>
+
+    <aside class="nutrition" id="nutrition" aria-label="Nutrition information"></aside>
+  </div>
 
   <script src="/app.js" type="module"></script>
 </body>

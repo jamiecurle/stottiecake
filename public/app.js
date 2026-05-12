@@ -16,6 +16,33 @@ const INGREDIENT_META = {
   salt:  { label: "Salt",                unit: "g" },
 };
 
+// Nutrition values per gram of raw ingredient.
+// Sources: typical UK label data for strong white bread flour,
+// semi-skimmed milk, instant dried yeast, lard, and table salt.
+const NUTRITION_PER_G = {
+  flour: { kcal: 3.48, fat: 0.015, sat: 0.002, carbs: 0.71,  sugars: 0.015, fibre: 0.034, protein: 0.12, salt: 0     },
+  water: { kcal: 0,    fat: 0,     sat: 0,     carbs: 0,     sugars: 0,     fibre: 0,     protein: 0,    salt: 0     },
+  milk:  { kcal: 0.46, fat: 0.017, sat: 0.011, carbs: 0.047, sugars: 0.047, fibre: 0,     protein: 0.034,salt: 0.001 },
+  yeast: { kcal: 2.95, fat: 0.076, sat: 0.01,  carbs: 0.31,  sugars: 0,     fibre: 0.27,  protein: 0.41, salt: 0     },
+  fat:   { kcal: 9.0,  fat: 1.0,   sat: 0.4,   carbs: 0,     sugars: 0,     fibre: 0,     protein: 0,    salt: 0     },
+  salt:  { kcal: 0,    fat: 0,     sat: 0,     carbs: 0,     sugars: 0,     fibre: 0,     protein: 0,    salt: 1.0   },
+};
+
+// Bread loses roughly 12% of its raw weight to evaporation during baking.
+const BAKE_YIELD = 0.88;
+
+// UK Reference Intakes for an average adult.
+const REFERENCE_INTAKE = {
+  kcal: 2000,
+  kj: 8400,
+  fat: 70,
+  sat: 20,
+  carbs: 260,
+  sugars: 90,
+  protein: 50,
+  salt: 6,
+};
+
 const STATE_KEY = "stottie:v1";
 const defaultState = { size: "medium", count: 1 };
 
@@ -42,6 +69,99 @@ const state = loadState();
 function formatAmount(grams) {
   if (grams < 10) return grams.toFixed(1).replace(/\.0$/, "");
   return String(Math.round(grams));
+}
+
+function computeNutrition() {
+  const size = SIZES.find((s) => s.key === state.size);
+  const perStottie = { kcal: 0, fat: 0, sat: 0, carbs: 0, sugars: 0, fibre: 0, protein: 0, salt: 0 };
+  let rawWeight = 0;
+
+  for (const [ingredient, grams] of Object.entries(size.per)) {
+    rawWeight += grams;
+    const n = NUTRITION_PER_G[ingredient];
+    for (const key of Object.keys(perStottie)) {
+      perStottie[key] += grams * n[key];
+    }
+  }
+
+  const bakedWeight = rawWeight * BAKE_YIELD;
+  const per100g = {};
+  for (const key of Object.keys(perStottie)) {
+    per100g[key] = (perStottie[key] / bakedWeight) * 100;
+  }
+
+  return { perStottie, per100g, bakedWeight };
+}
+
+function fmtGrams(value, opts = {}) {
+  const { dp = 1 } = opts;
+  if (value < 0.1) return "0g";
+  if (value < 10) return `${value.toFixed(dp)}g`;
+  return `${Math.round(value)}g`;
+}
+
+function fmtEnergy(kcal) {
+  const kj = Math.round(kcal * 4.184);
+  return `${kj}kJ<br><span class="nutrition__kcal">${Math.round(kcal)}kcal</span>`;
+}
+
+function fmtRiPct(value, riKey) {
+  if (!REFERENCE_INTAKE[riKey]) return "";
+  const pct = Math.round((value / REFERENCE_INTAKE[riKey]) * 100);
+  return `${pct}%`;
+}
+
+function renderNutritionPanel() {
+  const size = SIZES.find((s) => s.key === state.size);
+  const { perStottie, per100g, bakedWeight } = computeNutrition();
+  const perWeightLabel = Math.round(bakedWeight);
+
+  const rows = [
+    { label: "Energy",         key: "kcal", energy: true },
+    { label: "Fat",            key: "fat" },
+    { label: "of which saturates", key: "sat", indent: true },
+    { label: "Carbohydrate",   key: "carbs" },
+    { label: "of which sugars",key: "sugars", indent: true },
+    { label: "Fibre",          key: "fibre", noRi: true },
+    { label: "Protein",        key: "protein" },
+    { label: "Salt",           key: "salt" },
+  ];
+
+  const body = rows
+    .map((row) => {
+      const a = per100g[row.key];
+      const b = perStottie[row.key];
+      const cellA = row.energy ? fmtEnergy(a) : fmtGrams(a);
+      const cellB = row.energy ? fmtEnergy(b) : fmtGrams(b);
+      const ri = row.energy
+        ? fmtRiPct(b, "kcal")
+        : row.noRi
+        ? ""
+        : fmtRiPct(b, row.key);
+      const cls = row.indent ? ' class="nutrition__indent"' : "";
+      return `<tr${cls}><th scope="row">${row.label}</th><td>${cellA}</td><td>${cellB}</td><td>${ri}</td></tr>`;
+    })
+    .join("");
+
+  const stottieLabel = `Each stottie (~${perWeightLabel}g) contains`;
+  const plural = state.count > 1 ? "s" : "";
+
+  return `
+    <h2 class="nutrition__title">Nutrition</h2>
+    <p class="nutrition__caption">For one ${size.label.toLowerCase()} stottie. Estimates from typical UK ingredient values.</p>
+    <table class="nutrition__table">
+      <thead>
+        <tr>
+          <th>Typical values</th>
+          <th>100g contains</th>
+          <th>${stottieLabel}</th>
+          <th>% RI*</th>
+        </tr>
+      </thead>
+      <tbody>${body}</tbody>
+    </table>
+    <p class="nutrition__footnote">Batch: ${state.count} stottie${plural}. RI* = Reference Intake of an average adult (8400 kJ / 2000 kcal).</p>
+  `;
 }
 
 function renderIngredients() {
@@ -90,6 +210,7 @@ function bindPicker(root) {
     const count = Number(data.get("count"));
     state.count = Number.isFinite(count) && count >= 1 ? Math.min(20, Math.round(count)) : 1;
     saveState();
+    renderNutrition();
   });
   form.addEventListener("input", (e) => {
     if (e.target instanceof HTMLInputElement && e.target.name === "count") {
@@ -97,6 +218,7 @@ function bindPicker(root) {
       if (Number.isFinite(count) && count >= 1) {
         state.count = Math.min(20, Math.round(count));
         saveState();
+        renderNutrition();
       }
     }
   });
@@ -171,8 +293,13 @@ const bodyEl = document.getElementById("step-body");
 const progressEl = document.getElementById("progress");
 const backBtn = document.getElementById("back");
 const nextBtn = document.getElementById("next");
+const nutritionEl = document.getElementById("nutrition");
 
 let index = 0;
+
+function renderNutrition() {
+  nutritionEl.innerHTML = renderNutritionPanel();
+}
 
 function render() {
   const step = STEPS[index];
@@ -183,6 +310,7 @@ function render() {
   nextBtn.textContent =
     index === STEPS.length - 1 ? "Start over" : index === 0 ? "Get started" : "Next";
   if (typeof step.bind === "function") step.bind(bodyEl);
+  renderNutrition();
 }
 
 backBtn.addEventListener("click", () => {
