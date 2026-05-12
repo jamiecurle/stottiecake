@@ -1,0 +1,9 @@
+# Copy to .dev.vars (gitignored) and fill in real values for local development.
+# In production these are set via `wrangler secret put` and wrangler.jsonc vars.
+
+ANTHROPIC_API_KEY=sk-ant-...
+
+# Cloudflare AI Gateway routing (optional but recommended)
+# Create a Gateway at https://dash.cloudflare.com/?to=/:account/ai/ai-gateway
+CF_ACCOUNT_ID=
+CF_AI_GATEWAY=stottiecake

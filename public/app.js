@@ -1,66 +1,12 @@
-const steps = [
-  {
-    title: "Welcome",
-    body: `
-      <p>A stottie cake is a flat, dense round loaf from the North East of England — perfect for sandwiches, especially with ham and pease pudding.</p>
-      <p>This wizard will walk you through making one from scratch. Allow about <strong>3 hours</strong>, most of which is rising time.</p>
-    `,
-  },
-  {
-    title: "Gather your ingredients",
-    body: `
-      <ul>
-        <li>500g strong white bread flour</li>
-        <li>7g instant dried yeast (one sachet)</li>
-        <li>1 tsp salt</li>
-        <li>1 tsp caster sugar</li>
-        <li>25g lard or butter, softened</li>
-        <li>300ml warm water</li>
-      </ul>
-      <p>You'll also need a large bowl, a clean tea towel, and a baking tray.</p>
-    `,
-  },
-  {
-    title: "Mix the dough",
-    body: `
-      <p>In a large bowl, combine the flour, yeast, salt, and sugar. Rub in the lard or butter with your fingertips until the mixture looks like fine breadcrumbs.</p>
-      <p>Pour in the warm water and mix with a wooden spoon until a shaggy dough forms.</p>
-    `,
-  },
-  {
-    title: "Knead",
-    body: `
-      <p>Turn the dough out onto a lightly floured surface. Knead for <strong>8–10 minutes</strong> until smooth and elastic.</p>
-      <p>The dough should spring back when poked. If it's sticky, add flour a tablespoon at a time.</p>
-    `,
-  },
-  {
-    title: "First prove",
-    body: `
-      <p>Place the dough in a lightly oiled bowl, cover with a damp tea towel, and leave somewhere warm for <strong>1 hour</strong>, or until doubled in size.</p>
-    `,
-  },
-  {
-    title: "Shape",
-    body: `
-      <p>Knock the air out of the dough and shape it into a flat round disc about <strong>2cm thick</strong> and <strong>20cm across</strong>.</p>
-      <p>Place on a floured baking tray. Press a deep indentation in the centre with your knuckle — this is the traditional stottie dimple.</p>
-    `,
-  },
-  {
-    title: "Second prove & bake",
-    body: `
-      <p>Cover loosely and let it prove again for <strong>30 minutes</strong>. Meanwhile, heat the oven to <strong>220°C / 425°F / Gas 7</strong>.</p>
-      <p>Bake for <strong>20–25 minutes</strong> until pale golden and hollow-sounding when tapped underneath.</p>
-    `,
-  },
-  {
-    title: "Enjoy",
-    body: `
-      <p>Cool on a wire rack — or eat warm, split open and filled with whatever takes your fancy.</p>
-      <p>Howay, that's a stottie. 🍞</p>
-    `,
-  },
+const STEPS = [
+  { key: "welcome", title: "Welcome" },
+  { key: "ingredients", title: "Gather your ingredients" },
+  { key: "mix", title: "Mix the dough" },
+  { key: "knead", title: "Knead" },
+  { key: "first-prove", title: "First prove" },
+  { key: "shape", title: "Shape" },
+  { key: "bake", title: "Second prove & bake" },
+  { key: "enjoy", title: "Enjoy" },
 ];
 
 const titleEl = document.getElementById("step-title");
@@ -70,14 +16,86 @@ const backBtn = document.getElementById("back");
 const nextBtn = document.getElementById("next");
 
 let index = 0;
+let activeController = null;
+const bodyCache = new Map();
 
-function render() {
-  const step = steps[index];
+function setNavDisabled(disabled) {
+  backBtn.disabled = disabled || index === 0;
+  nextBtn.disabled = disabled;
+}
+
+function renderNavLabel() {
+  nextBtn.textContent =
+    index === STEPS.length - 1 ? "Start over" : index === 0 ? "Begin" : "Next";
+}
+
+async function streamStep(stepKey, onChunk) {
+  const res = await fetch("/api/step", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ stepKey }),
+    signal: activeController?.signal,
+  });
+
+  if (!res.ok) {
+    let detail = "";
+    try {
+      const data = await res.json();
+      detail = data.error || JSON.stringify(data);
+    } catch {
+      detail = await res.text();
+    }
+    throw new Error(`${res.status}: ${detail}`);
+  }
+
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let full = "";
+  while (true) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    const chunk = decoder.decode(value, { stream: true });
+    full += chunk;
+    onChunk(full);
+  }
+  return full;
+}
+
+async function render() {
+  const step = STEPS[index];
   titleEl.textContent = step.title;
-  bodyEl.innerHTML = step.body;
-  progressEl.textContent = `Step ${index + 1} of ${steps.length}`;
-  backBtn.disabled = index === 0;
-  nextBtn.textContent = index === steps.length - 1 ? "Start over" : index === 0 ? "Begin" : "Next";
+  progressEl.textContent = `Step ${index + 1} of ${STEPS.length}`;
+  renderNavLabel();
+
+  if (activeController) activeController.abort();
+  activeController = new AbortController();
+
+  if (bodyCache.has(step.key)) {
+    bodyEl.innerHTML = bodyCache.get(step.key);
+    return;
+  }
+
+  bodyEl.innerHTML = '<p style="opacity:0.6">Thinking&hellip;</p>';
+  setNavDisabled(true);
+
+  try {
+    const full = await streamStep(step.key, (text) => {
+      bodyEl.innerHTML = text;
+    });
+    bodyCache.set(step.key, full);
+  } catch (err) {
+    if (err.name === "AbortError") return;
+    bodyEl.innerHTML = `<p><strong>Couldn't load this step.</strong></p><p style="opacity:0.7">${escapeHtml(err.message)}</p>`;
+  } finally {
+    setNavDisabled(false);
+  }
+}
+
+function escapeHtml(s) {
+  return s
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
 }
 
 backBtn.addEventListener("click", () => {
@@ -88,7 +106,7 @@ backBtn.addEventListener("click", () => {
 });
 
 nextBtn.addEventListener("click", () => {
-  if (index === steps.length - 1) {
+  if (index === STEPS.length - 1) {
     index = 0;
   } else {
     index += 1;
