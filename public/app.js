@@ -1,12 +1,169 @@
+const SIZES = [
+  { key: "large",  label: "Large",  per: { fat: 17, water: 100, milk: 67, yeast: 4,    flour: 267, salt: 2   } },
+  { key: "medium", label: "Medium", per: { fat: 11, water: 66,  milk: 44, yeast: 2.86, flour: 176, salt: 1.1 } },
+  { key: "small",  label: "Small",  per: { fat: 8,  water: 50,  milk: 33, yeast: 2,    flour: 133, salt: 1   } },
+  { key: "micro",  label: "Micro",  per: { fat: 7,  water: 42,  milk: 28, yeast: 2,    flour: 112, salt: 2   } },
+];
+
+const INGREDIENT_ORDER = ["flour", "water", "milk", "yeast", "fat", "salt"];
+
+const INGREDIENT_META = {
+  flour: { label: "Strong bread flour", unit: "g" },
+  water: { label: "Warm water",          unit: "ml" },
+  milk:  { label: "Warm milk",           unit: "ml" },
+  yeast: { label: "Instant dried yeast", unit: "g" },
+  fat:   { label: "Lard or dripping",    unit: "g" },
+  salt:  { label: "Salt",                unit: "g" },
+};
+
+const STATE_KEY = "stottie:v1";
+const defaultState = { size: "medium", count: 1 };
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STATE_KEY);
+    if (!raw) return { ...defaultState };
+    const parsed = JSON.parse(raw);
+    return {
+      size: SIZES.some((s) => s.key === parsed.size) ? parsed.size : defaultState.size,
+      count: Number.isFinite(parsed.count) && parsed.count >= 1 ? Math.min(20, Math.round(parsed.count)) : defaultState.count,
+    };
+  } catch {
+    return { ...defaultState };
+  }
+}
+
+function saveState() {
+  localStorage.setItem(STATE_KEY, JSON.stringify(state));
+}
+
+const state = loadState();
+
+function formatAmount(grams) {
+  if (grams < 10) return grams.toFixed(1).replace(/\.0$/, "");
+  return String(Math.round(grams));
+}
+
+function renderIngredients() {
+  const size = SIZES.find((s) => s.key === state.size);
+  const count = state.count;
+  const plural = count > 1 ? "s" : "";
+  const rows = INGREDIENT_ORDER.map((key) => {
+    const total = size.per[key] * count;
+    const { label, unit } = INGREDIENT_META[key];
+    return `<li><strong>${formatAmount(total)}${unit}</strong> &nbsp;${label}</li>`;
+  }).join("");
+  return `
+    <p>For <strong>${count}</strong> ${size.label.toLowerCase()} stottie${plural}:</p>
+    <ul class="ingredients">${rows}</ul>
+    <p class="hint">Hint: warm the water and milk to about body temperature — neither hot nor cold.</p>
+  `;
+}
+
+function renderPicker() {
+  const sizeOptions = SIZES.map(
+    (s) => `<option value="${s.key}"${s.key === state.size ? " selected" : ""}>${s.label}</option>`,
+  ).join("");
+
+  return `
+    <p>A stottie cake is a flat round loaf from the North East — perfect for a ham-and-pease-pudding sandwich. Tell us what you're making and we'll size the recipe for you.</p>
+    <form class="picker" id="picker">
+      <label class="field">
+        <span class="field__label">Size</span>
+        <select name="size" class="field__control">${sizeOptions}</select>
+      </label>
+      <label class="field">
+        <span class="field__label">How many</span>
+        <input name="count" type="number" min="1" max="20" step="1" value="${state.count}" class="field__control" inputmode="numeric">
+      </label>
+    </form>
+    <p class="hint">Large is a proper sandwich-bait stottie. Micro is roughly a bap.</p>
+  `;
+}
+
+function bindPicker(root) {
+  const form = root.querySelector("#picker");
+  if (!form) return;
+  form.addEventListener("change", () => {
+    const data = new FormData(form);
+    state.size = String(data.get("size") || defaultState.size);
+    const count = Number(data.get("count"));
+    state.count = Number.isFinite(count) && count >= 1 ? Math.min(20, Math.round(count)) : 1;
+    saveState();
+  });
+  form.addEventListener("input", (e) => {
+    if (e.target instanceof HTMLInputElement && e.target.name === "count") {
+      const count = Number(e.target.value);
+      if (Number.isFinite(count) && count >= 1) {
+        state.count = Math.min(20, Math.round(count));
+        saveState();
+      }
+    }
+  });
+}
+
 const STEPS = [
-  { key: "welcome", title: "Welcome" },
-  { key: "ingredients", title: "Gather your ingredients" },
-  { key: "mix", title: "Mix the dough" },
-  { key: "knead", title: "Knead" },
-  { key: "first-prove", title: "First prove" },
-  { key: "shape", title: "Shape" },
-  { key: "bake", title: "Second prove & bake" },
-  { key: "enjoy", title: "Enjoy" },
+  {
+    title: "Choose your stottie",
+    body: renderPicker,
+    bind: bindPicker,
+  },
+  {
+    title: "Ingredients",
+    body: renderIngredients,
+  },
+  {
+    title: "Equipment",
+    body: () => `
+      <ul>
+        <li>A large mixing bowl</li>
+        <li>A hot surface to bake the stottie on — a heavy baking tray works, a baking stone is better</li>
+        <li>A clean tea towel</li>
+        <li>Kitchen scales</li>
+      </ul>
+    `,
+  },
+  {
+    title: "Mix the dough",
+    body: () => `
+      <p>Combine the flour, yeast, and salt in the bowl. Rub the fat in with your fingertips until the mixture looks like fine breadcrumbs.</p>
+      <p>Pour in the warm water and milk and mix with a wooden spoon until a shaggy dough forms.</p>
+    `,
+  },
+  {
+    title: "Knead",
+    body: () => `
+      <p>Turn the dough out onto a lightly floured surface. Knead for <strong>8–10 minutes</strong> until smooth and elastic — it should spring back when you poke it.</p>
+      <p>If it's sticky, add flour a tablespoon at a time. Resist the urge to add too much.</p>
+    `,
+  },
+  {
+    title: "First prove",
+    body: () => `
+      <p>Place the dough in a lightly oiled bowl, cover with a damp tea towel, and leave somewhere warm for about <strong>1 hour</strong>, or until doubled in size.</p>
+    `,
+  },
+  {
+    title: "Shape",
+    body: () => `
+      <p>Knock the air out of the dough and shape it into a flat round disc about <strong>2cm thick</strong>.</p>
+      <p>Place on a floured tray. Press a deep indentation in the centre with your knuckle — the traditional stottie dimple. Dust the top with flour.</p>
+    `,
+  },
+  {
+    title: "Second prove & bake",
+    body: () => `
+      <p>Cover loosely and prove again for <strong>30 minutes</strong>. Heat the oven to <strong>220°C / 425°F / Gas 7</strong> while it proves.</p>
+      <p>Bake for <strong>20–25 minutes</strong> until pale golden on top and hollow-sounding when you tap underneath.</p>
+    `,
+  },
+  {
+    title: "Enjoy",
+    body: () => `
+      <p>Cool on a wire rack — or eat warm, split open and filled with ham and pease pudding, or whatever takes your fancy.</p>
+      <p>Howay, that's a stottie. 🍞</p>
+    `,
+  },
 ];
 
 const titleEl = document.getElementById("step-title");
@@ -16,86 +173,16 @@ const backBtn = document.getElementById("back");
 const nextBtn = document.getElementById("next");
 
 let index = 0;
-let activeController = null;
-const bodyCache = new Map();
 
-function setNavDisabled(disabled) {
-  backBtn.disabled = disabled || index === 0;
-  nextBtn.disabled = disabled;
-}
-
-function renderNavLabel() {
-  nextBtn.textContent =
-    index === STEPS.length - 1 ? "Start over" : index === 0 ? "Begin" : "Next";
-}
-
-async function streamStep(stepKey, onChunk) {
-  const res = await fetch("/api/step", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ stepKey }),
-    signal: activeController?.signal,
-  });
-
-  if (!res.ok) {
-    let detail = "";
-    try {
-      const data = await res.json();
-      detail = data.error || JSON.stringify(data);
-    } catch {
-      detail = await res.text();
-    }
-    throw new Error(`${res.status}: ${detail}`);
-  }
-
-  const reader = res.body.getReader();
-  const decoder = new TextDecoder();
-  let full = "";
-  while (true) {
-    const { value, done } = await reader.read();
-    if (done) break;
-    const chunk = decoder.decode(value, { stream: true });
-    full += chunk;
-    onChunk(full);
-  }
-  return full;
-}
-
-async function render() {
+function render() {
   const step = STEPS[index];
   titleEl.textContent = step.title;
+  bodyEl.innerHTML = step.body();
   progressEl.textContent = `Step ${index + 1} of ${STEPS.length}`;
-  renderNavLabel();
-
-  if (activeController) activeController.abort();
-  activeController = new AbortController();
-
-  if (bodyCache.has(step.key)) {
-    bodyEl.innerHTML = bodyCache.get(step.key);
-    return;
-  }
-
-  bodyEl.innerHTML = '<p style="opacity:0.6">Thinking&hellip;</p>';
-  setNavDisabled(true);
-
-  try {
-    const full = await streamStep(step.key, (text) => {
-      bodyEl.innerHTML = text;
-    });
-    bodyCache.set(step.key, full);
-  } catch (err) {
-    if (err.name === "AbortError") return;
-    bodyEl.innerHTML = `<p><strong>Couldn't load this step.</strong></p><p style="opacity:0.7">${escapeHtml(err.message)}</p>`;
-  } finally {
-    setNavDisabled(false);
-  }
-}
-
-function escapeHtml(s) {
-  return s
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;");
+  backBtn.disabled = index === 0;
+  nextBtn.textContent =
+    index === STEPS.length - 1 ? "Start over" : index === 0 ? "Get started" : "Next";
+  if (typeof step.bind === "function") step.bind(bodyEl);
 }
 
 backBtn.addEventListener("click", () => {
