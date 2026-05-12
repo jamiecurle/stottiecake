@@ -4,6 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "secrets": "op inject -i .dev.vars.tmpl -o .dev.vars -f",
+    "predev": "npm run secrets",
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
     "typecheck": "tsc --noEmit"
