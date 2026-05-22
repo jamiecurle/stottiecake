@@ -3,43 +3,124 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Stottie Cake</title>
-  <meta name="description" content="Never made a stottie cake? Allow AI to walk you through it">
+  <title>Stottie Cake Beta</title>
+  <meta name="description" content="A beta kitchen companion for learning to make North East stottie cakes.">
+  <meta name="theme-color" content="#07020f">
 
   <meta property="og:type" content="website">
-  <meta property="og:url" content="https://stottiecake.com">
-  <meta property="og:title" content="Stottie Cake">
-  <meta property="og:description" content="Never made a stottie cake? Allow AI to walk you through it">
-  <meta property="og:image" content="https://stottiecake.com/stottiecake.jpeg">
+  <meta property="og:url" content="https://beta.stottiecake.com">
+  <meta property="og:title" content="Stottie Cake Beta">
+  <meta property="og:description" content="A beta kitchen companion for learning to make North East stottie cakes.">
+  <meta property="og:image" content="https://beta.stottiecake.com/stottiecake.jpeg">
 
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Stottie Cake">
-  <meta name="twitter:description" content="Never made a stottie cake? Allow AI to walk you through it">
-  <meta name="twitter:image" content="https://stottiecake.com/stottiecake.jpeg">
+  <meta name="twitter:title" content="Stottie Cake Beta">
+  <meta name="twitter:description" content="A beta kitchen companion for learning to make North East stottie cakes.">
+  <meta name="twitter:image" content="https://beta.stottiecake.com/stottiecake.jpeg">
 
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
-  <div class="layout">
-    <main class="wizard" aria-live="polite">
-      <header class="wizard__header">
-        <h1>Stottie Cake</h1>
-        <p class="wizard__progress" id="progress">Step 1 of 8</p>
-      </header>
-
-      <section class="wizard__card" id="card">
-        <h2 class="wizard__step-title" id="step-title">Loading&hellip;</h2>
-        <div class="wizard__step-body" id="step-body"></div>
-      </section>
-
-      <nav class="wizard__nav">
-        <button type="button" class="btn btn--ghost" id="back" disabled>Back</button>
-        <button type="button" class="btn btn--primary" id="next">Begin</button>
-      </nav>
-    </main>
-
-    <aside class="nutrition" id="nutrition" aria-label="Nutrition information"></aside>
+  <div class="spacefield" aria-hidden="true">
+    <span class="star star--a"></span>
+    <span class="star star--b"></span>
+    <span class="star star--c"></span>
+    <span class="orb orb--pink"></span>
+    <span class="orb orb--cyan"></span>
   </div>
+
+  <header class="site-header" aria-label="Site header">
+    <a class="brand" href="#top" aria-label="Stottie Cake beta home">
+      <span class="brand__mark">SC</span>
+      <span class="brand__text">Stottie Cake</span>
+    </a>
+    <nav class="site-nav" aria-label="Primary navigation">
+      <a href="#mission">Mission</a>
+      <a href="#make">Make one</a>
+      <a href="#notes">Notes</a>
+    </nav>
+  </header>
+
+  <main id="top">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero__copy">
+        <p class="eyebrow">Beta transmission / North East bakery archive</p>
+        <h1 id="hero-title">The stottie cake, launched into orbit.</h1>
+        <p class="hero__lede">A tiny digital bakery for preserving, practising, and sharing the flat round loaf that belongs to the North East.</p>
+        <div class="hero__actions">
+          <a class="btn btn--primary" href="#make">Launch the recipe</a>
+          <a class="btn btn--ghost" href="#mission">Read the mission</a>
+        </div>
+      </div>
+
+      <figure class="hero__planet" aria-label="A stottie cake photographed like a planet on a metal peel">
+        <div class="planet__halo"></div>
+        <img src="/stottiecake.jpeg" alt="A home-baked stottie cake on a metal baking peel">
+        <figcaption>Freshly baked. Still warm. Slightly cosmic.</figcaption>
+      </figure>
+    </section>
+
+    <section class="mission" id="mission" aria-labelledby="mission-title">
+      <p class="eyebrow">Why this exists</p>
+      <h2 id="mission-title">Old bread. New instruments.</h2>
+      <div class="mission__grid">
+        <article>
+          <h3>Preserve</h3>
+          <p>Keep a practical record of how a stottie is made, scaled, filled, and talked about.</p>
+        </article>
+        <article>
+          <h3>Practise</h3>
+          <p>Turn the recipe into a step-by-step kitchen companion, not a wall of instructions.</p>
+        </article>
+        <article>
+          <h3>Pass on</h3>
+          <p>Make it easy for someone who has never baked one to understand the shape, texture, and ritual.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="make" id="make" aria-labelledby="make-title">
+      <div class="section-heading">
+        <p class="eyebrow">Interactive beta</p>
+        <h2 id="make-title">Make your batch</h2>
+        <p>Choose a size and count, then walk through the bake. The nutrition panel updates from the recipe quantities.</p>
+      </div>
+
+      <div class="layout">
+        <main class="wizard" aria-live="polite">
+          <header class="wizard__header">
+            <h3>Kitchen guidance</h3>
+            <p class="wizard__progress" id="progress">Step 1 of 8</p>
+          </header>
+
+          <section class="wizard__card" id="card">
+            <h4 class="wizard__step-title" id="step-title">Loading&hellip;</h4>
+            <div class="wizard__step-body" id="step-body"></div>
+          </section>
+
+          <nav class="wizard__nav" aria-label="Recipe step navigation">
+            <button type="button" class="btn btn--ghost" id="back" disabled>Back</button>
+            <button type="button" class="btn btn--primary" id="next">Begin</button>
+          </nav>
+        </main>
+
+        <aside class="nutrition" id="nutrition" aria-label="Nutrition information"></aside>
+      </div>
+    </section>
+
+    <section class="notes" id="notes" aria-labelledby="notes-title">
+      <p class="eyebrow">Beta notes</p>
+      <h2 id="notes-title">Deliberately not finished.</h2>
+      <p>This first cut is a beta surface: useful enough to test, restrained enough to change. Production stays untouched until Jamie says otherwise.</p>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>Stottie Cake beta / historic Geordie bread meets neon orbit.</p>
+  </footer>
 
   <script src="/app.js" type="module"></script>
 </body>
