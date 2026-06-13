@@ -9,5 +9,16 @@
   },
   "observability": {
     "enabled": true
+  },
+  "env": {
+    "beta": {
+      "name": "stottiecake-beta",
+      "routes": [
+        {
+          "pattern": "beta.stottiecake.com",
+          "custom_domain": true
+        }
+      ]
+    }
   }
 }
